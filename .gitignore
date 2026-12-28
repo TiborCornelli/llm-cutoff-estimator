@@ -5,7 +5,10 @@ plan.md
 
 # article text and raw API responses stay local (Guardian terms)
 data/articles.jsonl
+# data/coverage.png is committed: counts only, no article text
 data/cache/
+data/generation_log.jsonl
+data/review_sample.md
 
 # python
 .venv/

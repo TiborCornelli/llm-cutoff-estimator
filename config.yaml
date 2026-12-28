@@ -2,17 +2,44 @@ seed: 42
 
 # Time window for events (inclusive months, YYYY-MM)
 window:
-  start: 2024-01
-  end: 2026-11
+  start: 2025-01
+  end: 2026-12                # starts 2025 so a strong pre-window model can act as the guessability filter
 
 news:
-  # Developer key limits: 1 call/s, 500 calls/day. One call per (month, section),
-  # so 35 months x 10 sections = 350 calls for the full window.
-  sections: [world, uk-news, us-news, politics, business, technology, science, environment, sport, football]
+  # Developer key limits: 1 call/s, 500 calls/day. One call per (section, slot),
+  # so 24 months x 2 sections x 4 slots = 192 calls.
+  # technology and sport gave the best question yield in the first 80-article test.
+  sections: [technology, sport]
   # Only straight news reporting: excludes opinion, editorials, letters, reviews, features.
   tag: tone/news
-  articles_per_month: 40      # oversampled: generation, review and filtering drop some
+  slots_per_month: 4          # each section is queried for every slot, so it covers the whole month
+  articles_per_slot: 8        # candidates per (section, slot): 2 x 4 x 8 = 64 per month, oversampled
   max_words: 300
   min_words: 150              # skip stubs and short briefs
   page_size: 50
   max_calls_per_run: 450      # stay under the daily quota; reruns resume from cache
+
+llm:
+  provider: openrouter
+  workers: 8                  # parallel requests
+  max_cost_without_asking: 5.0
+
+evaluation:                   # identical settings for the filter model and every tested model
+  reasoning_effort: none      # lowest setting; "minimal" for models that cannot switch reasoning off
+  max_tokens: 2000            # room for models that reason before answering
+
+goldens:
+  generator:
+    model: deepseek/deepseek-v4.1-flash-1214  # OpenRouter model id; must support structured outputs
+    reasoning_effort: medium  # sent only if the model supports reasoning
+  reviewer:
+    model: null               # null = same model as the generator (always a separate call)
+    reasoning_effort: null    # null = same as the generator
+  formulations: [direct]      # which of direct / paraphrase / reversed to keep per fact
+  filter:
+    model: deepseek/deepseek-chat  # must be listed on OpenRouter before the window starts (checked in code)
+    drop_at_correct: 3        # each question is asked in 4 orders; drop if >= 3 correct (guessing: ~5%)
+  generate_max_tokens: 6000   # room for reasoning tokens before the answer
+  review_max_tokens: 3000
+  facts_per_month: 20         # cap per event month, picked at random (seeded) so months stay comparable
+  review_sample_size: 20
