@@ -1,15 +1,14 @@
 """Component 1: a month- and section-balanced sample of Guardian news articles.
 
-For every month in the window, the month is split into one date slot per
-section (slots are shuffled with a seeded RNG), and each section is queried
-once for its slot. That gives one API call per (month, section), spreads
-articles across the whole month, and keeps the sample identical across reruns.
+For every month in the window, the month is split into a few date slots, and
+every section is queried once per slot. That gives one API call per
+(month, section, slot), spreads each section's articles across the whole
+month, and keeps the sample identical across reruns (seeded per month).
 """
 
 import calendar
 import hashlib
 import json
-import math
 import random
 import time
 import urllib.error
@@ -147,17 +146,13 @@ def query_params(section: str, start: date, end: date, cfg: dict) -> dict:
 
 
 def sample_month(client: GuardianClient, year: int, month: int, cfg: dict, seed: int) -> list[dict]:
-    sections = cfg["sections"]
-    per_section = math.ceil(cfg["articles_per_month"] / len(sections))
     rng = month_rng(seed, year, month)
-    slots = month_slots(year, month, len(sections))
-    rng.shuffle(slots)
-
     articles = []
-    for section, (start, end) in zip(sections, slots):
-        results = client.search(query_params(section, start, end, cfg))["results"]
-        candidates = [a for r in results if (a := parse_result(r, cfg["min_words"], cfg["max_words"]))]
-        articles += rng.sample(candidates, min(per_section, len(candidates)))
+    for section in cfg["sections"]:
+        for start, end in month_slots(year, month, cfg["slots_per_month"]):
+            results = client.search(query_params(section, start, end, cfg))["results"]
+            candidates = [a for r in results if (a := parse_result(r, cfg["min_words"], cfg["max_words"]))]
+            articles += rng.sample(candidates, min(cfg["articles_per_slot"], len(candidates)))
     return articles
 
 

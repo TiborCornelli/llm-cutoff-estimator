@@ -11,7 +11,8 @@ CFG = {
     "news": {
         "sections": ["world", "science"],
         "tag": "tone/news",
-        "articles_per_month": 4,
+        "slots_per_month": 2,
+        "articles_per_slot": 1,
         "max_words": 300,
         "min_words": 5,
         "page_size": 50,
@@ -109,8 +110,21 @@ def test_sample_is_balanced_and_reproducible(tmp_path, monkeypatch):
     second = news.fetch(CFG, "k", out, tmp_path / "cache2")  # fresh cache, same seed
 
     assert [a["article_id"] for a in first] == [a["article_id"] for a in second]
-    # 2 months x 2 sections x ceil(4 / 2) = 8 articles, 2 per (month, section)
+    # 2 months x 2 sections x 2 slots x 1 article = 8 articles
     sections = [a["section"] for a in first]
     assert len(first) == 8 and sections.count("world") == 4 and sections.count("science") == 4
     lines = [json.loads(l) for l in out.read_text().splitlines()]
     assert set(lines[0]) == {"article_id", "published_at", "section", "headline", "text", "url"}
+
+
+# ---------- coverage ----------
+
+def test_count_coverage():
+    from cutoff_eval.coverage import count_coverage
+    arts = [{"section": "world", "published_at": "2024-01-05T00:00:00Z"},
+            {"section": "world", "published_at": "2024-02-01T00:00:00Z"},
+            {"section": "film", "published_at": "2024-02-03T00:00:00Z"}]
+    cov = count_coverage(arts, ["2024-01", "2024-02"], ["world", "science"])
+    assert cov["rows"] == ["world", "science", "film"]
+    assert cov["totals"] == [1, 2]
+    assert cov["grid"] == [[1, 1], [0, 0], [0, 1]]
