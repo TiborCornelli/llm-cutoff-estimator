@@ -1,0 +1,18 @@
+seed: 42
+
+# Time window for events (inclusive months, YYYY-MM)
+window:
+  start: 2024-01
+  end: 2026-11
+
+news:
+  # Developer key limits: 1 call/s, 500 calls/day. One call per (month, section),
+  # so 35 months x 10 sections = 350 calls for the full window.
+  sections: [world, uk-news, us-news, politics, business, technology, science, environment, sport, football]
+  # Only straight news reporting: excludes opinion, editorials, letters, reviews, features.
+  tag: tone/news
+  articles_per_month: 40      # oversampled: generation, review and filtering drop some
+  max_words: 300
+  min_words: 150              # skip stubs and short briefs
+  page_size: 50
+  max_calls_per_run: 450      # stay under the daily quota; reruns resume from cache
