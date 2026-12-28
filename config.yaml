@@ -28,6 +28,17 @@ evaluation:                   # identical settings for the filter model and ever
   reasoning_effort: none      # lowest setting; "minimal" for models that cannot switch reasoning off
   max_tokens: 2000            # room for models that reason before answering
 
+analysis:
+  bootstrap: 1000             # resamples over facts for the 90% interval of t0
+  min_delta_bic: 10           # sigmoid must beat a flat line by this much (strong evidence)
+  edge_months: 1.0            # t0 closer than this to the window edge counts as "no cutoff in window"
+  min_drop: 0.1               # high - low must be at least this
+
+dev_models:                   # tuning only; picked by price and listing date, never by reported cutoff
+  - mistralai/mistral-small-24b-instruct-2501   # listed 2025-01: negative control, should show no drop
+  - qwen/qwen3.7-flash                          # listed 2026-07
+  - tencent/hy4-flash                           # listed 2026-11
+
 goldens:
   generator:
     model: deepseek/deepseek-v4.1-flash-1214  # OpenRouter model id; must support structured outputs
